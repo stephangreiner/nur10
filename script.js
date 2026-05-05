@@ -35,14 +35,11 @@ const ORB_BAD  = { fill: "#ff4f4f", glow: "rgba(255,79,79,0.65)",   type: "bad" 
 
 // Orb control mode for the AV=3 game.
 //   "sensor"    – raw accel value maps 1:1 to orb Y (positional, unchanged).
-//   "phase"     – discrete squat state (ss) drives a target Y, smoothed.
 //   "speed"     – signed deviation from baseline → orb velocity; stand still → dot frozen.
 //   "amplitude" – |deviation| past a deadzone → speed; sign of deviation → direction. Non-linear gain.
 //   "inertia"   – deviation → acceleration; dot keeps gliding with damping until reverse push.
 //   "pump"      – only positive deviation charges the dot upward; charge decays back to baseline.
 let orbControlMode = "sensor";
-let orbPhaseNorm = 0;                 // 0 = top (standing), 1 = bottom (squat)
-const ORB_PHASE_TAU = 0.15;           // seconds – how fast the orb chases its target
 
 // Calibrated baseline per exercise axis — the sensor reading taken as
 // "standing still" (dot frozen). Defaults to Earth gravity (the dominant axis
@@ -66,23 +63,34 @@ let orbInertiaY = 0;
 let orbInertiaVel = 0;
 let orbPumpY = 0;
 
-// Speed mode: velocity = SPEED_GAIN * deviation. Pure integrator, no damping.
+// Speed mode: velocity = SPEED_GAIN * deviation, with a deadzone to suppress
+// micro-jitter and a slow centering pull so the dot drifts back to centre when
+// you hold still — easier to position precisely.
 const ORB_SPEED_GAIN = 60;            // px/s per m/s² of deviation
+const ORB_SPEED_DEADZONE = 0.3;       // m/s² – below this the dot is frozen
+const ORB_SPEED_CENTERING = 0.6;      // s⁻¹ pull toward centre when in deadzone
 
-// Amplitude mode: dead-zoned, then squared for a snappier feel at higher amplitudes.
+// Amplitude mode: dead-zoned, then squared for a snappier feel at higher
+// amplitudes. Adds a gentle centering pull when in deadzone for predictability.
 const ORB_AMP_DEADZONE = 0.5;         // m/s² – below this the dot is frozen
 const ORB_AMP_GAIN = 90;              // px/s per (m/s²)² of excess deviation
 const ORB_AMP_MAX = 500;              // px/s speed cap
+const ORB_AMP_CENTERING = 0.5;        // s⁻¹ pull toward centre when in deadzone
 
 // Inertia mode: deviation → acceleration with a friction term so the dot
-// eventually glides to a halt if you hold the phone still.
+// eventually glides to a halt if you hold the phone still. Higher friction +
+// deadzone gives the player tighter control.
 const ORB_INERTIA_GAIN = 140;         // px/s² per m/s²
-const ORB_INERTIA_FRICTION = 0.45;    // s⁻¹ exponential velocity decay
+const ORB_INERTIA_FRICTION = 1.2;     // s⁻¹ exponential velocity decay
+const ORB_INERTIA_DEADZONE = 0.3;     // m/s² – below this no acceleration is added
 
 // Pump mode: rectified (only positive) deviation builds charge; charge decays
-// continuously. Dot sits at centre when idle, rises the faster you "pump".
+// continuously. Dot sits at the bottom of the playfield when idle and rises
+// the faster you pump — the play area is shifted so the active range is
+// fully visible above the resting position.
 const ORB_PUMP_RATE = 60;             // px/s per m/s² of positive deviation
-const ORB_PUMP_DECAY = 1.1;           // s⁻¹ charge decay toward centre
+const ORB_PUMP_DECAY = 1.1;           // s⁻¹ charge decay toward rest
+const ORB_PUMP_REST_FRAC = 0.85;      // resting Y as fraction of canvas height
 
 let viewYear = new Date().getFullYear();
 let viewMonth = new Date().getMonth();
@@ -557,11 +565,10 @@ if (orbControlSelect) {
   orbControlSelect.addEventListener("change", () => {
     const v = orbControlSelect.value;
     if (
-      v === "sensor" || v === "phase" || v === "speed" ||
+      v === "sensor" || v === "speed" ||
       v === "amplitude" || v === "inertia" || v === "pump"
     ) {
       orbControlMode = v;
-      orbPhaseNorm = ss === 1 ? 1 : 0;
       orbSpeedY = 0;
       orbAmplitudeY = 0;
       orbInertiaY = 0;
@@ -845,7 +852,6 @@ function resetMotionState() {
   motionZone = "mid";
   needsMidCrossing = false;
   firstExecution = 0;
-  orbPhaseNorm = 0;
   orbSpeedY = 0;
   orbAmplitudeY = 0;
   orbInertiaY = 0;
@@ -1335,9 +1341,7 @@ function tick() {
 function drawOrbModeOverlay(currentValue) {
   const dev = ((currentValue || 0) - currentBaseline());
   let detail = "";
-  if (orbControlMode === "phase") {
-    detail = `ss=${ss} norm=${orbPhaseNorm.toFixed(2)}`;
-  } else if (orbControlMode === "speed") {
+  if (orbControlMode === "speed") {
     detail = `dev=${dev.toFixed(2)} y=${orbSpeedY.toFixed(0)}`;
   } else if (orbControlMode === "amplitude") {
     detail = `|dev|=${Math.abs(dev).toFixed(2)} y=${orbAmplitudeY.toFixed(0)}`;
@@ -1370,43 +1374,50 @@ function computeOrbEndpointY(currentValue, dt) {
   const centerY = (topY + bottomY) / 2;
   const halfRange = (bottomY - topY) / 2;
 
-  if (orbControlMode === "phase") {
-    const target = ss === 1 ? 1 : 0;
-    const alpha = 1 - Math.exp(-dt / ORB_PHASE_TAU);
-    orbPhaseNorm += (target - orbPhaseNorm) * alpha;
-    return topY + (bottomY - topY) * orbPhaseNorm;
-  }
-
   const dev = (currentValue || 0) - currentBaseline();
   const clamp = (v) => (v > halfRange ? halfRange : v < -halfRange ? -halfRange : v);
 
   if (orbControlMode === "speed") {
-    // Pure integrator. Velocity = GAIN * deviation, position = ∫velocity.
-    // Larger deviation → dot moves faster. Stop moving → dot freezes
-    // instantly (no damping). Sign convention: +dev (Z above baseline,
-    // e.g. accelerating up) → dot moves up (negative Y).
-    orbSpeedY = clamp(orbSpeedY + (-ORB_SPEED_GAIN * dev) * dt);
+    // Velocity = GAIN * deviation when above a small deadzone (suppresses
+    // sensor jitter). When inside the deadzone the dot drifts slowly back
+    // toward centre, so it never gets stranded — the player can always
+    // recover a known reference position by holding still.
+    if (Math.abs(dev) > ORB_SPEED_DEADZONE) {
+      const effDev = dev - Math.sign(dev) * ORB_SPEED_DEADZONE;
+      orbSpeedY += (-ORB_SPEED_GAIN * effDev) * dt;
+    } else {
+      orbSpeedY *= Math.exp(-ORB_SPEED_CENTERING * dt);
+    }
+    orbSpeedY = clamp(orbSpeedY);
     return centerY + orbSpeedY;
   }
 
   if (orbControlMode === "amplitude") {
-    // |deviation| above a deadzone, squared for a snappier non-linear feel:
-    // gentle phone motion barely moves the dot, sharp motion flings it fast.
-    // Direction still follows the sign of dev.
+    // |deviation| above a deadzone, squared for a snappier non-linear feel.
+    // Inside the deadzone the dot eases back to centre so the player has a
+    // predictable home position to return to.
     const mag = Math.abs(dev);
     const excess = mag > ORB_AMP_DEADZONE ? mag - ORB_AMP_DEADZONE : 0;
-    let speed = excess * excess * ORB_AMP_GAIN;
-    if (speed > ORB_AMP_MAX) speed = ORB_AMP_MAX;
-    const v = -Math.sign(dev) * speed;
-    orbAmplitudeY = clamp(orbAmplitudeY + v * dt);
+    if (excess > 0) {
+      let speed = excess * excess * ORB_AMP_GAIN;
+      if (speed > ORB_AMP_MAX) speed = ORB_AMP_MAX;
+      const v = -Math.sign(dev) * speed;
+      orbAmplitudeY += v * dt;
+    } else {
+      orbAmplitudeY *= Math.exp(-ORB_AMP_CENTERING * dt);
+    }
+    orbAmplitudeY = clamp(orbAmplitudeY);
     return centerY + orbAmplitudeY;
   }
 
   if (orbControlMode === "inertia") {
     // Deviation drives *acceleration*, and velocity leaks away with friction.
-    // Once the dot is moving it keeps going until you apply the opposite dev
-    // to brake — feels like pushing a puck on ice.
-    orbInertiaVel += (-ORB_INERTIA_GAIN * dev) * dt;
+    // Deadzone prevents tiny tremors from accumulating into drift; the
+    // stronger friction lets the player brake faster for tighter aim.
+    if (Math.abs(dev) > ORB_INERTIA_DEADZONE) {
+      const effDev = dev - Math.sign(dev) * ORB_INERTIA_DEADZONE;
+      orbInertiaVel += (-ORB_INERTIA_GAIN * effDev) * dt;
+    }
     orbInertiaVel *= Math.exp(-ORB_INERTIA_FRICTION * dt);
     orbInertiaY = clamp(orbInertiaY + orbInertiaVel * dt);
     // If clamped to an edge, absorb the velocity so it doesn't "stick".
@@ -1420,14 +1431,17 @@ function computeOrbEndpointY(currentValue, dt) {
   if (orbControlMode === "pump") {
     // Rectified: only positive deviation (Z > baseline, i.e. accelerating
     // upward, which happens at the bottom of a squat as you brake + push up)
-    // charges the dot upward. Charge leaks back toward centre at a constant
-    // rate, so you have to keep pumping to hold it there.
+    // charges the dot. The dot rests near the bottom of the playfield and
+    // pumping lifts it upward; charge leaks back to rest at a constant rate.
+    // The full vertical range is available — no symmetric centre any more.
+    const restY = topY + (bottomY - topY) * ORB_PUMP_REST_FRAC;
+    const range = restY - topY; // positive distance from rest to top
     const positive = dev > 0 ? dev : 0;
-    const charge = positive * ORB_PUMP_RATE * dt;
-    orbPumpY -= charge;                                         // upward = negative Y
+    orbPumpY -= positive * ORB_PUMP_RATE * dt;                  // upward = more negative
     orbPumpY *= Math.exp(-ORB_PUMP_DECAY * dt);                 // leak back to 0
-    orbPumpY = clamp(orbPumpY);
-    return centerY + orbPumpY;
+    if (orbPumpY < -range) orbPumpY = -range;
+    if (orbPumpY > 0) orbPumpY = 0;
+    return restY + orbPumpY;
   }
 
   return sensorY;
@@ -1567,10 +1581,21 @@ function getInitArr(length) {
 
 function gameSpawnOrb() {
   const colorObj = Math.random() < 0.6 ? ORB_GOOD : ORB_BAD;
-  // Y range: gravity center ± maxDeviation (random target height)
-  const centerY = H / 2 + 9.81 * scaleY;
-  const range = maxDeviation * scaleY * 0.8;
-  const orbY = centerY + (Math.random() * 2 - 1) * range;
+  let orbY;
+  if (orbControlMode === "pump") {
+    // Pump can only lift the dot upward from its rest position, so spawn
+    // balls only in the reachable region: between the top margin and rest.
+    const margin = GAME_ORB_RADIUS + 10;
+    const topY = margin;
+    const bottomY = H - margin;
+    const restY = topY + (bottomY - topY) * ORB_PUMP_REST_FRAC;
+    orbY = topY + Math.random() * (restY - topY);
+  } else {
+    // Y range: gravity center ± maxDeviation (random target height)
+    const centerY = H / 2 + 9.81 * scaleY;
+    const range = maxDeviation * scaleY * 0.8;
+    orbY = centerY + (Math.random() * 2 - 1) * range;
+  }
   // Spawn at the right edge; travel left toward the player sitting at W/2.
   // Speed scales with canvas width so crossing time stays roughly constant.
   const speed = W * GAME_ORB_SPEED_FACTOR;
