@@ -612,8 +612,153 @@ input[type="file"] {
     min-width: 3.6rem;
   }
 
-
   .stats-actions {
     flex-direction: column;
+  }
+}
+
+/* ── Smartwatch / sehr kleine Screens (≤ 400 px) ─────────────────────── */
+@media (max-width: 400px) {
+  #startdiv {
+    padding: 1rem;
+    justify-content: center;
+    gap: 1rem;
+  }
+
+  #startb {
+    width: 7rem;
+    height: 7rem;
+    font-size: 2rem;
+    padding: 0;
+    flex-shrink: 0;
+  }
+
+  /* Audio-Optionen auf dem Watch-Screen ausblenden */
+  #audioUploadControls,
+  #audioMode {
+    display: none !important;
+  }
+
+  #wdiv {
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+    width: 100%;
+  }
+
+  #ansichtw {
+    width: auto;
+    min-width: 4rem;
+  }
+
+  #rangediv {
+    width: 80%;
+  }
+
+  #sta_b {
+    padding: 0.4rem 0.6rem;
+  }
+
+  /* Statistik */
+  #sta_div {
+    padding: 0.25rem;
+  }
+
+  .stats-shell {
+    gap: 0.25rem;
+  }
+
+  .stats-header {
+    padding: 0.3rem 0.5rem;
+  }
+
+  .stats-table {
+    font-size: 0.7rem;
+  }
+
+  .stats-table th,
+  .stats-table td {
+    padding: 0.18rem 0.2rem;
+    min-width: 2.6rem;
+  }
+
+  .nav-month-btn {
+    padding: 0.15rem 0.5rem;
+    font-size: 1.1rem;
+  }
+
+  /* Zurück-Button weiter von den Ecken weg */
+  #aktivdiv > .zurueck,
+  #Ldiv > .zurueck {
+    top: 50%;
+    right: 0.5rem;
+    transform: translateY(-50%);
+  }
+
+  #aktivcanvasdiv > .zurueck {
+    top: 0.5rem;
+    right: 0.5rem;
+  }
+
+  #Anzahl {
+    font-size: 280%;
+  }
+
+  #LieA {
+    font-size: 220%;
+  }
+}
+
+/* ── Runder Bildschirm (Pixel Watch / Wear OS) ───────────────────────── */
+@media (shape: round) {
+  /* Inhalte vom runden Rand freihalten */
+  #startdiv {
+    padding: 18%;
+    gap: 0.8rem;
+    justify-content: center;
+  }
+
+  /* Slider auf dem runden Screen breiter, aber sicher innerhalb des Kreises */
+  #rangediv {
+    width: 68%;
+  }
+
+  /* Datalist-Labels können auf dem runden Screen abgehackt wirken */
+  datalist {
+    font-size: 0.75rem;
+  }
+
+  /* Zurück-Button mittig an der rechten Seite, nicht in der Ecke */
+  #aktivdiv > .zurueck,
+  #Ldiv > .zurueck {
+    top: 50%;
+    right: 0.75rem;
+    transform: translateY(-50%);
+  }
+
+  #aktivcanvasdiv > .zurueck {
+    top: 15%;
+    right: 10%;
+  }
+
+  /* Canvas mit Rundung an Watchface anpassen */
+  #canvasdiv {
+    border-radius: 50%;
+    max-width: 70vw;
+    max-height: 70vw;
+    border-color: rgba(111, 200, 255, 0.2);
+  }
+
+  /* Stats: runder Bildschirm braucht mehr Innenabstand */
+  #sta_div {
+    padding: 15% 8% 15%;
+  }
+
+  .stats-header {
+    border-radius: 1.5rem;
+  }
+
+  .details-card {
+    border-radius: 1.5rem;
   }
 }
