@@ -612,8 +612,189 @@ input[type="file"] {
     min-width: 3.6rem;
   }
 
-
   .stats-actions {
     flex-direction: column;
+  }
+}
+
+/* ── Smartwatch / sehr kleine Screens (≤ 400 px) ─────────────────────── */
+@media (max-width: 400px) {
+  #startdiv {
+    padding: 1rem;
+    justify-content: center;
+    gap: 1rem;
+  }
+
+  #startb {
+    width: 7rem;
+    height: 7rem;
+    font-size: 2rem;
+    padding: 0;
+    flex-shrink: 0;
+  }
+
+  #wdiv {
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+    width: 100%;
+  }
+
+  /* Dropdowns kompakt halten */
+  select {
+    font-size: 0.78rem;
+    padding: 0.25rem 0.4rem;
+    min-height: unset;
+    height: auto;
+  }
+
+  #ansichtw {
+    width: auto;
+    min-width: 4rem;
+  }
+
+  #audioMode {
+    width: 100%;
+  }
+
+  #audioUploadControls {
+    width: 100%;
+    padding: 0.3rem 0.45rem;
+    gap: 0.2rem;
+  }
+
+  #audioFileInput {
+    font-size: 0.72rem;
+    padding: 0.2rem 0.3rem;
+  }
+
+  #audioInfo {
+    font-size: 0.65rem;
+  }
+
+  #rangediv {
+    width: 80%;
+  }
+
+  #sta_b {
+    padding: 0.4rem 0.6rem;
+  }
+
+  /* Statistik */
+  #sta_div {
+    padding: 0.25rem;
+  }
+
+  .stats-shell {
+    gap: 0.25rem;
+  }
+
+  .stats-header {
+    padding: 0.3rem 0.5rem;
+  }
+
+  .stats-table {
+    font-size: 0.7rem;
+  }
+
+  .stats-table th,
+  .stats-table td {
+    padding: 0.18rem 0.2rem;
+    min-width: 2.6rem;
+  }
+
+  .nav-month-btn {
+    padding: 0.15rem 0.5rem;
+    font-size: 1.1rem;
+  }
+
+  /* Zurück-Button weiter von den Ecken weg */
+  #aktivdiv > .zurueck,
+  #Ldiv > .zurueck {
+    top: 50%;
+    right: 0.5rem;
+    transform: translateY(-50%);
+  }
+
+  #aktivcanvasdiv > .zurueck {
+    top: 0.5rem;
+    right: 0.5rem;
+  }
+
+  #Anzahl {
+    font-size: 280%;
+  }
+
+  #LieA {
+    font-size: 220%;
+  }
+}
+
+/* ── Runder Bildschirm (Pixel Watch / Wear OS) ───────────────────────── */
+@media (shape: round) {
+  /* Inhalte vom runden Rand freihalten */
+  #startdiv {
+    padding: 18%;
+    gap: 0.8rem;
+    justify-content: center;
+  }
+
+  /* Slider auf dem runden Screen breiter, aber sicher innerhalb des Kreises */
+  #rangediv {
+    width: 68%;
+  }
+
+  /* Datalist-Labels können auf dem runden Screen abgehackt wirken */
+  datalist {
+    font-size: 0.75rem;
+  }
+
+  /* Dropdowns: natives Wear-OS-Select ist sehr groß – komprimieren */
+  select {
+    -webkit-appearance: none;
+    appearance: none;
+    font-size: 0.8rem;
+    padding: 0.28rem 1.6rem 0.28rem 0.5rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23aaa'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.4rem center;
+    background-size: 0.55rem;
+    min-height: unset;
+    height: auto;
+    line-height: 1.2;
+  }
+
+  /* Zurück-Button mittig an der rechten Seite, nicht in der Ecke */
+  #aktivdiv > .zurueck,
+  #Ldiv > .zurueck {
+    top: 50%;
+    right: 0.75rem;
+    transform: translateY(-50%);
+  }
+
+  #aktivcanvasdiv > .zurueck {
+    top: 15%;
+    right: 10%;
+  }
+
+  /* Canvas mit Rundung an Watchface anpassen */
+  #canvasdiv {
+    border-radius: 50%;
+    max-width: 70vw;
+    max-height: 70vw;
+    border-color: rgba(111, 200, 255, 0.2);
+  }
+
+  /* Stats: runder Bildschirm braucht mehr Innenabstand */
+  #sta_div {
+    padding: 15% 8% 15%;
+  }
+
+  .stats-header {
+    border-radius: 1.5rem;
+  }
+
+  .details-card {
+    border-radius: 1.5rem;
   }
 }
