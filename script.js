@@ -1241,8 +1241,9 @@ function resizeCanvas() {
 
   canvas.width = Math.floor(displayWidth * ratio);
   canvas.height = Math.floor(displayHeight * ratio);
-  canvas.style.width = `${displayWidth}px`;
-  canvas.style.height = `${displayHeight}px`;
+  // Do NOT set canvas.style.width/height inline. The CSS already sizes the
+  // canvas via width/height:100%; an inline px value would override that on
+  // rotate, locking the canvas to the previous orientation's width.
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.scale(ratio, ratio);
@@ -1261,7 +1262,17 @@ const linien = {
 
 const maxDeviation = 20;
 resizeCanvas();
-window.addEventListener("resize", resizeCanvas);
+// On orientationchange the window may fire `resize` before the new layout
+// has actually been applied. Defer the measurement to the next frame so we
+// read the canvas's real post-rotation client size.
+function scheduleResize() {
+  requestAnimationFrame(() => {
+    resizeCanvas();
+    requestAnimationFrame(resizeCanvas);
+  });
+}
+window.addEventListener("resize", scheduleResize);
+window.addEventListener("orientationchange", scheduleResize);
 
 // Re-measure whenever the canvas actually gets real pixels (e.g. after the
 // game view is unhidden in start()). ResizeObserver fires on the first layout
