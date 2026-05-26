@@ -119,6 +119,59 @@ datalist {
   display: none;
 }
 
+#imageUploadControls {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.3rem;
+  width: min(100%, 26rem);
+  padding: 0.45rem 0.6rem;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0.75rem;
+}
+
+.image-info-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+#imageInfo {
+  color: rgb(170, 170, 170);
+  font-size: 0.75rem;
+  flex: 1;
+}
+
+#imageDeleteBtn {
+  background: rgba(255, 80, 80, 0.18);
+  border: 1px solid rgba(255, 80, 80, 0.35);
+  border-radius: 0.4rem;
+  color: #ff8888;
+  cursor: pointer;
+  font-size: 0.8rem;
+  line-height: 1;
+  padding: 0.15rem 0.45rem;
+  min-height: auto;
+}
+
+#imageDeleteBtn:hover {
+  background: rgba(255, 80, 80, 0.32);
+}
+
+#imageFileInput {
+  width: 100%;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  padding: 0.25rem 0.35rem;
+  font-size: 0.8rem;
+  border: 1px dashed rgba(255, 255, 255, 0.28);
+  border-radius: 0.4rem;
+  min-height: auto;
+}
+
 #sta_b {
   background-color: rgba(255, 255, 255, 0.18);
   opacity: 0.88;
@@ -607,7 +660,8 @@ input[type="file"] {
 
   #ansichtw,
   #audioMode,
-  #audioUploadControls {
+  #audioUploadControls,
+  #imageUploadControls {
     width: 100%;
   }
 
@@ -655,6 +709,19 @@ input[type="file"] {
 
   #audioFileInput {
     font-size: 0.78rem;
+  }
+
+  #imageUploadControls {
+    width: 100%;
+    padding: 0.35rem 0.5rem;
+  }
+
+  #imageFileInput {
+    font-size: 0.78rem;
+  }
+
+  #imageInfo {
+    font-size: 0.7rem;
   }
 
   /* Canvas-Steuerung: auf Pixel 4 (412 px) passt die ganze Zeile sonst
@@ -774,6 +841,21 @@ input[type="file"] {
   }
 
   #audioInfo {
+    font-size: 0.65rem;
+  }
+
+  #imageUploadControls {
+    width: 100%;
+    padding: 0.3rem 0.45rem;
+    gap: 0.2rem;
+  }
+
+  #imageFileInput {
+    font-size: 0.72rem;
+    padding: 0.2rem 0.3rem;
+  }
+
+  #imageInfo {
     font-size: 0.65rem;
   }
 
