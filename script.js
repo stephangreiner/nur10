@@ -1,6 +1,9 @@
 
 // Global variables
 let bilderanzahl = 55; //Anzahl bm bilder ab 0 (+1)
+const IMAGE_DB_NAME = "nur10ImageDB";
+const IMAGE_STORE_NAME = "userImages";
+let customImageObjectUrls = [];
 let modus = 1;
 let audioMode = "none";
 let customAudio = null;
@@ -230,6 +233,7 @@ window.onload = function () {
   updateStatistics();
   restoreAudioModePreference();
   initCustomAudioFromStorage();
+  initCustomImagesFromStorage();
   initDailyBadge();
   restoreOrbBaseline();
 };
@@ -775,6 +779,29 @@ function updateAudioUploadVisibility() {
   audioUploadControls.classList.toggle("is-hidden", audioMode !== "file");
 }
 
+// Image upload event handlers
+const imageFileInput = document.getElementById("imageFileInput");
+const imageDeleteBtn = document.getElementById("imageDeleteBtn");
+
+if (imageFileInput) {
+  imageFileInput.addEventListener("change", async () => {
+    const files = imageFileInput.files;
+    if (!files || files.length === 0) return;
+    const newUrls = Array.from(files).map(f => URL.createObjectURL(f));
+    await saveCustomImages(files);
+    customImageObjectUrls.push(...newUrls);
+    updateImageInfo();
+    imageFileInput.value = "";
+  });
+}
+
+if (imageDeleteBtn) {
+  imageDeleteBtn.addEventListener("click", async () => {
+    await deleteAllCustomImages();
+    updateImageInfo();
+  });
+}
+
 // Event handler for device motion
 function handleMotionEvent(event) {
   if (!event.accelerationIncludingGravity) {
@@ -1011,13 +1038,24 @@ function playOrbSound(isGood) {
   playSynthBufferNote(isGood ? "E" : "A");
 }
 
+// Picks a random background (built-in or user-uploaded) and applies it to el
+function applyRandomBackground(el) {
+  const total = bilderanzahl + customImageObjectUrls.length;
+  const idx = Math.floor(Math.random() * total);
+  if (idx < bilderanzahl) {
+    el.style.backgroundSize = "";
+    el.style.background = `url('media/bm${idx + 1}.jpg') no-repeat center`;
+  } else {
+    const url = customImageObjectUrls[idx - bilderanzahl];
+    el.style.background = `url('${url}') no-repeat center`;
+    el.style.backgroundSize = "cover";
+  }
+}
+
 // Function to change background image
 function bildKB() {
-  const mediaV = Math.floor(Math.random() * bilderanzahl) + 1;
   const oneb = document.getElementById("oneb");
-  if (oneb) {
-    oneb.style.background = `url('media/bm${mediaV}.jpg') no-repeat center`;
-  }
+  if (oneb) applyRandomBackground(oneb);
 }
 function restoreAudioModePreference() {
   const storedMode = localStorage.getItem(STORAGE_KEYS.AudioMode);
@@ -1142,6 +1180,76 @@ async function loadCustomAudioFile() {
     request.onerror = () => reject(request.error);
   });
 }
+
+// ─── Custom Background Images (IndexedDB) ────────────────────────────────────
+
+function openImageDb() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(IMAGE_DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(IMAGE_STORE_NAME)) {
+        db.createObjectStore(IMAGE_STORE_NAME, { autoIncrement: true });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function saveCustomImages(files) {
+  const db = await openImageDb();
+  const promises = Array.from(files).map(file => new Promise((resolve, reject) => {
+    const tx = db.transaction(IMAGE_STORE_NAME, "readwrite");
+    tx.objectStore(IMAGE_STORE_NAME).add(file);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  }));
+  await Promise.all(promises);
+}
+
+async function loadCustomImages() {
+  const db = await openImageDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(IMAGE_STORE_NAME, "readonly");
+    const request = tx.objectStore(IMAGE_STORE_NAME).getAll();
+    request.onsuccess = () => resolve(request.result || []);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function deleteAllCustomImages() {
+  customImageObjectUrls.forEach(url => URL.revokeObjectURL(url));
+  customImageObjectUrls = [];
+  const db = await openImageDb();
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction(IMAGE_STORE_NAME, "readwrite");
+    tx.objectStore(IMAGE_STORE_NAME).clear();
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+function updateImageInfo() {
+  const imageInfo = document.getElementById("imageInfo");
+  if (!imageInfo) return;
+  const n = customImageObjectUrls.length;
+  imageInfo.textContent = n > 0
+    ? `${n} eigene${n === 1 ? "s" : ""} Bild${n === 1 ? "" : "er"} gespeichert`
+    : "Eigene Bilder für den Hintergrund";
+}
+
+async function initCustomImagesFromStorage() {
+  try {
+    const blobs = await loadCustomImages();
+    customImageObjectUrls = blobs.map(blob => URL.createObjectURL(blob));
+    updateImageInfo();
+  } catch (_) {
+    // storage errors are non-fatal
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 
 function openAudioDb() {
   return new Promise((resolve, reject) => {
@@ -1902,9 +2010,6 @@ function synth_Lieg() {
 
 // Function to change background image for push-ups
 function bild() {
-  const mediaV = Math.floor(Math.random() * bilderanzahl) + 1;
   const ONE = document.getElementById("LieB");
-  if (ONE) {
-    ONE.style.background = `url('media/bm${mediaV}.jpg') no-repeat center`;
-  }
+  if (ONE) applyRandomBackground(ONE);
 }
