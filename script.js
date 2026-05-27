@@ -126,7 +126,6 @@ const EXERCISE_STATS = [
     dayKeyPrefix: "Ktag",
     liveStorageKey: STORAGE_KEYS.KBSPEICH,
     monthlyStorageKey: STORAGE_KEYS.KBSPEICHmonat,
-    todayElementId: "heute",
     monthElementId: "monat",
     averageElementId: "mittelwert",
     accentClass: "cell-kb",
@@ -135,7 +134,6 @@ const EXERCISE_STATS = [
     dayKeyPrefix: "KZtag",
     liveStorageKey: STORAGE_KEYS.KZSPEICH,
     monthlyStorageKey: STORAGE_KEYS.KZSPEICHmonat,
-    todayElementId: "heuteKZ",
     monthElementId: "monatKZ",
     averageElementId: "mittelwertKZ",
     accentClass: "cell-kz",
@@ -144,7 +142,6 @@ const EXERCISE_STATS = [
     dayKeyPrefix: "RHtag",
     liveStorageKey: STORAGE_KEYS.RHSPEICH,
     monthlyStorageKey: STORAGE_KEYS.RHSPEICHmonat,
-    todayElementId: "heuteRH",
     monthElementId: "monatRH",
     averageElementId: "mittelwertRH",
     accentClass: "cell-rh",
@@ -153,7 +150,6 @@ const EXERCISE_STATS = [
     dayKeyPrefix: "tag",
     liveStorageKey: STORAGE_KEYS.LSPEICH,
     monthlyStorageKey: STORAGE_KEYS.LSPEICHmonat,
-    todayElementId: "heuteL",
     monthElementId: "monatL",
     averageElementId: "mittelwertL",
     accentClass: "cell-l",
@@ -234,6 +230,7 @@ window.onload = function () {
   restoreAudioModePreference();
   initCustomAudioFromStorage();
   initCustomImagesFromStorage();
+  updateImageUploadVisibility();
   initDailyBadge();
   restoreOrbBaseline();
 };
@@ -560,7 +557,19 @@ ansichtw.addEventListener("change", function () {
   if ([1, 2, 3].includes(value)) {
     AV = value;
   }
+  updateImageUploadVisibility();
 });
+
+// The image upload panel only makes sense in the picture view (AV=2), where
+// random backgrounds are shown. Mirror the audio upload behaviour: keep it
+// attached to its dropdown and hidden unless its mode is active.
+function updateImageUploadVisibility() {
+  const imageUploadControls = document.getElementById("imageUploadControls");
+  if (!imageUploadControls) {
+    return;
+  }
+  imageUploadControls.classList.toggle("is-hidden", AV !== 2);
+}
 
 // Orb control dropdown (visible only in the AV=3 canvas game)
 const orbControlSelect = document.getElementById("orbControl");
@@ -948,23 +957,20 @@ function updateCountDisplay() {
 
 // Function to update local storage counts
 function updateLocalStorageCounts() {
-  let storageKey, storageKeyNeu, storageKeyMonat, heuteElementId;
+  let storageKey, storageKeyNeu, storageKeyMonat;
 
   if (modus === 1) {
     storageKey = STORAGE_KEYS.KBSPEICH;
     storageKeyNeu = STORAGE_KEYS.KBSPEICHneu;
     storageKeyMonat = STORAGE_KEYS.KBSPEICHmonat;
-    heuteElementId = "heute";
   } else if (modus === 2) {
     storageKey = STORAGE_KEYS.KZSPEICH;
     storageKeyNeu = STORAGE_KEYS.KZSPEICHneu;
     storageKeyMonat = STORAGE_KEYS.KZSPEICHmonat;
-    heuteElementId = "heuteKZ";
   } else if (modus === 3) {
     storageKey = STORAGE_KEYS.RHSPEICH;
     storageKeyNeu = STORAGE_KEYS.RHSPEICHneu;
     storageKeyMonat = STORAGE_KEYS.RHSPEICHmonat;
-    heuteElementId = "heuteRH";
   } else {
     return;
   }
@@ -972,8 +978,6 @@ function updateLocalStorageCounts() {
   incrementLocalStorageKey(storageKey);
   incrementLocalStorageKey(storageKeyNeu);
   incrementLocalStorageKey(storageKeyMonat);
-  document.getElementById(heuteElementId).innerHTML =
-    localStorage.getItem(storageKey) || "0";
   refreshStatisticsView();
   updateDailyBadge();
 }
@@ -1943,8 +1947,6 @@ function updatePushUpCounts() {
   incrementLocalStorageKey(STORAGE_KEYS.LSPEICH);
   incrementLocalStorageKey(STORAGE_KEYS.LSPEICHneu);
   incrementLocalStorageKey(STORAGE_KEYS.LSPEICHmonat);
-  document.getElementById("heuteL").innerHTML =
-    localStorage.getItem(STORAGE_KEYS.LSPEICH) || "0";
   refreshStatisticsView();
   updateDailyBadge();
 }

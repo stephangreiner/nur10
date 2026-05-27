@@ -35,11 +35,18 @@
     </div>
 
   <div id="wdiv">
-      <select id="ansichtw"> 
+      <select id="ansichtw">
          <option value="1"> &Omicron; </option>
-         <option value="2"> &#128247;</option>  
+         <option value="2"> &#128247;</option>
          <option value="3"> can</option>
-      </select> 
+      </select>
+      <div id="imageUploadControls" class="is-hidden">
+        <input id="imageFileInput" type="file" accept="image/*" multiple>
+        <div class="image-info-row">
+          <small id="imageInfo">Eigene Bilder für den Hintergrund</small>
+          <button id="imageDeleteBtn" type="button" title="Alle eigenen Bilder löschen">&#x2715;</button>
+        </div>
+      </div>
       <select id="audioMode">
         <option value="none">Kein Ton</option>
         <option value="synth">Standard-Ton</option>
@@ -48,13 +55,6 @@
       <div id="audioUploadControls">
         <input id="audioFileInput" type="file" accept="audio/*">
         <small id="audioInfo">Datei bleibt lokal im Browser.</small>
-      </div>
-      <div id="imageUploadControls">
-        <input id="imageFileInput" type="file" accept="image/*" multiple>
-        <div class="image-info-row">
-          <small id="imageInfo">Eigene Bilder für den Hintergrund</small>
-          <button id="imageDeleteBtn" type="button" title="Alle eigenen Bilder löschen">&#x2715;</button>
-        </div>
       </div>
   </div>
   
