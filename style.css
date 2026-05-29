@@ -131,6 +131,10 @@ datalist {
   border-radius: 0.75rem;
 }
 
+#imageUploadControls.is-hidden {
+  display: none;
+}
+
 .image-info-row {
   display: flex;
   align-items: center;
