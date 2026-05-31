@@ -243,6 +243,13 @@ window.addEventListener("beforeunload", () => {
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") {
     updateLastActiveTimestamp();
+  } else if (document.visibilityState === "visible") {
+    // Mobile browsers (especially iOS) suspend AudioContext when the tab is
+    // backgrounded. Without an explicit resume the synth sound silently stops
+    // playing after returning to the app — looks like the app has hung.
+    if (_synthCtx && _synthCtx.state === "suspended") {
+      _synthCtx.resume().catch(() => {});
+    }
   }
 });
 
@@ -629,8 +636,24 @@ function restoreOrbBaseline() {
   updateBaselineLabel();
 }
 
+// iOS Safari requires explicit permission for devicemotion events. Without
+// this request the motion handlers silently never fire and the app appears
+// to hang (no reps register). On other platforms the call is a no-op.
+async function ensureMotionPermission() {
+  const Ctor = window.DeviceMotionEvent;
+  if (Ctor && typeof Ctor.requestPermission === "function") {
+    try {
+      const result = await Ctor.requestPermission();
+      return result === "granted";
+    } catch (_) {
+      return false;
+    }
+  }
+  return true;
+}
+
 // Function to start the exercise tracking
-function start() {
+async function start() {
   resetMotionState();
   if (audioMode === "synth") {
     initSynthWebAudio();
@@ -658,6 +681,7 @@ function start() {
   if ([1, 2, 3].includes(modus)) {
     lDiv.style.display = "none";
     startTimer();
+    await ensureMotionPermission();
     addEventListener("devicemotion", handleMotionEvent);
     addEventListener("devicemotion", doSample);
     tick();
@@ -813,23 +837,28 @@ if (imageDeleteBtn) {
 
 // Event handler for device motion
 function handleMotionEvent(event) {
-  if (!event.accelerationIncludingGravity) {
-    return;
-  }
+  try {
+    if (!event.accelerationIncludingGravity) {
+      return;
+    }
 
-  const x = event.accelerationIncludingGravity.x;
-  const y = event.accelerationIncludingGravity.y;
-  const z = event.accelerationIncludingGravity.z;
+    const x = event.accelerationIncludingGravity.x;
+    const y = event.accelerationIncludingGravity.y;
+    const z = event.accelerationIncludingGravity.z;
 
-  if (modus === 1) {
-    processZVar(z);
-    document.getElementById("oneb").style.backgroundColor = "var(--kfarbe)";
-  } else if (modus === 2) {
-    processYVar(y);
-    document.getElementById("oneb").style.backgroundColor = "var(--kzfarbe)";
-  } else if (modus === 3) {
-    processXVar(x);
-    document.getElementById("oneb").style.backgroundColor = "var(--rhfarbe)";
+    if (modus === 1) {
+      processZVar(z);
+      document.getElementById("oneb").style.backgroundColor = "var(--kfarbe)";
+    } else if (modus === 2) {
+      processYVar(y);
+      document.getElementById("oneb").style.backgroundColor = "var(--kzfarbe)";
+    } else if (modus === 3) {
+      processXVar(x);
+      document.getElementById("oneb").style.backgroundColor = "var(--rhfarbe)";
+    }
+  } catch (_) {
+    // Swallow per-event errors so one bad sample can't permanently break
+    // counting until the user reloads the app.
   }
 }
 
@@ -1396,13 +1425,17 @@ if (typeof ResizeObserver !== "undefined") {
 
 // Function to sample device motion data
 function doSample(event) {
-    if (!event.accelerationIncludingGravity) {
-      return;
-    }
+    try {
+      if (!event.accelerationIncludingGravity) {
+        return;
+      }
 
-    if      (modus === 1) {shiftAndCrunch(linien.z, event.accelerationIncludingGravity.z);}
-    else if (modus === 2) {shiftAndCrunch(linien.y, event.accelerationIncludingGravity.y);}
-    else if (modus === 3) {shiftAndCrunch(linien.x, event.accelerationIncludingGravity.x);}
+      if      (modus === 1) {shiftAndCrunch(linien.z, event.accelerationIncludingGravity.z);}
+      else if (modus === 2) {shiftAndCrunch(linien.y, event.accelerationIncludingGravity.y);}
+      else if (modus === 3) {shiftAndCrunch(linien.x, event.accelerationIncludingGravity.x);}
+    } catch (_) {
+      // See handleMotionEvent — keep sampling alive on a bad event.
+    }
 }
 
 // Function to shift data and compress older data
@@ -1417,44 +1450,50 @@ function shiftAndCrunch(arr, datum) {
 
 
 function tick() {
+  // Schedule the next frame first so an exception below can't permanently
+  // freeze the animation loop — one bad frame should be skipped, not fatal.
   requestAnimationFrame(tick);
 
-  const now = performance.now();
-  const dt = Math.min((now - (tick._lastTime || now)) / 1000, 0.1);
-  tick._lastTime = now;
+  try {
+    const now = performance.now();
+    const dt = Math.min((now - (tick._lastTime || now)) / 1000, 0.1);
+    tick._lastTime = now;
 
-  drawBackground();
-  drawGrid();
-  drawLine(H / 2, "rgba(217, 217, 217, 0.28)");
-  drawLine(H / 2 + 9.81 * scaleY, "rgba(79, 255, 231, 0.30)");
+    drawBackground();
+    drawGrid();
+    drawLine(H / 2, "rgba(217, 217, 217, 0.28)");
+    drawLine(H / 2 + 9.81 * scaleY, "rgba(79, 255, 231, 0.30)");
 
-  // Get the latest value from the appropriate array
-  let currentValue;
-  if      (modus === 1) {currentValue = linien.z[linien.z.length - 1]; drawGraph(linien.z, "#ff6f9f", "rgba(255, 111, 159, 0.55)");}
-  else if (modus === 2) {currentValue = linien.y[linien.y.length - 1]; drawGraph(linien.y, "#6effd9", "rgba(110, 255, 217, 0.45)"); }
-  else if (modus === 3) {currentValue = linien.x[linien.x.length - 1]; drawGraph(linien.x, "#6ab6ff", "rgba(106, 182, 255, 0.45)"); }
+    // Get the latest value from the appropriate array
+    let currentValue;
+    if      (modus === 1) {currentValue = linien.z[linien.z.length - 1]; drawGraph(linien.z, "#ff6f9f", "rgba(255, 111, 159, 0.55)");}
+    else if (modus === 2) {currentValue = linien.y[linien.y.length - 1]; drawGraph(linien.y, "#6effd9", "rgba(110, 255, 217, 0.45)"); }
+    else if (modus === 3) {currentValue = linien.x[linien.x.length - 1]; drawGraph(linien.x, "#6ab6ff", "rgba(106, 182, 255, 0.45)"); }
 
-  // Display the current value on the canvas
-  ctx.fillStyle = "rgba(255,255,255,0.85)";
-  ctx.font = "600 20px Arial";
-  ctx.fillText(currentValue.toFixed(2), 10, 30);
+    // Display the current value on the canvas
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    ctx.font = "600 20px Arial";
+    ctx.fillText((currentValue || 0).toFixed(2), 10, 30);
 
-  // Point-collection game (runs on top of the graph in AV=3)
-  if (AV === 3) {
-    const endpointY = computeOrbEndpointY(currentValue, dt);
-    const endpointX = (Probenanzahl - 1) * scaleX * 0.5;
-    gameUpdateOrbs(dt, endpointX);
-    gameCheckCollisions(endpointX, endpointY);
-    gameUpdateParticles(dt);
-    gameDrawOrbs();
-    gameDrawParticles();
-    let headColor = "#ff6f9f";
-    let headGlow = "rgba(255, 111, 159, 0.55)";
-    if (modus === 2) { headColor = "#6effd9"; headGlow = "rgba(110, 255, 217, 0.45)"; }
-    else if (modus === 3) { headColor = "#6ab6ff"; headGlow = "rgba(106, 182, 255, 0.45)"; }
-    drawPlayerHead(endpointX, endpointY, headColor, headGlow);
-    gameDrawScore();
-    drawOrbModeOverlay(currentValue);
+    // Point-collection game (runs on top of the graph in AV=3)
+    if (AV === 3) {
+      const endpointY = computeOrbEndpointY(currentValue, dt);
+      const endpointX = (Probenanzahl - 1) * scaleX * 0.5;
+      gameUpdateOrbs(dt, endpointX);
+      gameCheckCollisions(endpointX, endpointY);
+      gameUpdateParticles(dt);
+      gameDrawOrbs();
+      gameDrawParticles();
+      let headColor = "#ff6f9f";
+      let headGlow = "rgba(255, 111, 159, 0.55)";
+      if (modus === 2) { headColor = "#6effd9"; headGlow = "rgba(110, 255, 217, 0.45)"; }
+      else if (modus === 3) { headColor = "#6ab6ff"; headGlow = "rgba(106, 182, 255, 0.45)"; }
+      drawPlayerHead(endpointX, endpointY, headColor, headGlow);
+      gameDrawScore();
+      drawOrbModeOverlay(currentValue);
+    }
+  } catch (_) {
+    // Skip this frame; next requestAnimationFrame is already scheduled.
   }
 }
 
