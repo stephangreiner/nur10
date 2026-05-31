@@ -35,26 +35,32 @@
     </div>
 
   <div id="wdiv">
-      <select id="ansichtw">
-         <option value="1"> &Omicron; </option>
-         <option value="2"> &#128247;</option>
-         <option value="3"> can</option>
-      </select>
-      <div id="imageUploadControls" class="is-hidden">
-        <input id="imageFileInput" type="file" accept="image/*" multiple>
-        <div class="image-info-row">
-          <small id="imageInfo">Eigene Bilder für den Hintergrund</small>
-          <button id="imageDeleteBtn" type="button" title="Alle eigenen Bilder löschen">&#x2715;</button>
+      <div class="controls-col controls-col-left">
+        <select id="ansichtw">
+           <option value="1"> &#128290; </option>
+           <option value="2"> &#128247;</option>
+           <option value="3"> &#127918;</option>
+        </select>
+        <div id="imageUploadControls" class="is-hidden">
+          <label for="imageFileInput" class="file-pick-btn">Datei auswählen</label>
+          <input id="imageFileInput" type="file" accept="image/*" multiple class="visually-hidden-input">
+          <div class="image-info-row">
+            <small id="imageInfo">Eigene Bilder für den Hintergrund</small>
+            <button id="imageDeleteBtn" type="button" title="Alle eigenen Bilder löschen">&#x2715;</button>
+          </div>
         </div>
       </div>
-      <select id="audioMode">
-        <option value="none">Kein Ton</option>
-        <option value="synth">Standard-Ton</option>
-        <option value="file">Eigene Audio-Datei</option>
-      </select>
-      <div id="audioUploadControls">
-        <input id="audioFileInput" type="file" accept="audio/*">
-        <small id="audioInfo">Datei bleibt lokal im Browser.</small>
+      <div class="controls-col controls-col-right">
+        <select id="audioMode">
+          <option value="none">Kein Ton</option>
+          <option value="synth">Standard-Ton</option>
+          <option value="file">Eigene Audio-Datei</option>
+        </select>
+        <div id="audioUploadControls">
+          <label for="audioFileInput" class="file-pick-btn">Datei auswählen</label>
+          <input id="audioFileInput" type="file" accept="audio/*" class="visually-hidden-input">
+          <small id="audioInfo">Datei bleibt lokal im Browser.</small>
+        </div>
       </div>
   </div>
   

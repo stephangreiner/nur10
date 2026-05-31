@@ -95,12 +95,59 @@ datalist {
 }
 
 #wdiv {
-  width: min(100%, 60rem);
+  width: 100%;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 0.75rem;
-  justify-content: center;
-  align-items: center;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.controls-col {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 22rem;
+}
+
+.controls-col-left {
+  align-items: flex-start;
+}
+
+.controls-col-right {
+  align-items: flex-end;
+}
+
+.visually-hidden-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.file-pick-btn {
+  display: inline-block;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-main);
+  border: 1px dashed rgba(255, 255, 255, 0.28);
+  padding: 0.4rem 0.7rem;
+  border-radius: 0.5rem;
+  font-size: 0.8rem;
+  text-align: center;
+  width: 100%;
+}
+
+.file-pick-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
 }
 
 #audioUploadControls {
@@ -108,7 +155,7 @@ datalist {
   flex-direction: column;
   align-items: stretch;
   gap: 0.3rem;
-  width: min(100%, 26rem);
+  width: 100%;
   padding: 0.45rem 0.6rem;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -124,7 +171,7 @@ datalist {
   flex-direction: column;
   align-items: stretch;
   gap: 0.3rem;
-  width: min(100%, 26rem);
+  width: 100%;
   padding: 0.45rem 0.6rem;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -446,11 +493,13 @@ input[type="file"] {
 }
 
 #ansichtw {
-  width: min(18%, 7rem);
+  width: auto;
+  min-width: 4.5rem;
 }
 
 #audioMode {
-  width: min(28%, 12rem);
+  width: auto;
+  min-width: 9rem;
 }
 
 #audioFileInput {
@@ -658,12 +707,9 @@ input[type="file"] {
   }
 
   #wdiv {
-    flex-direction: column;
-    align-items: stretch;
+    gap: 0.4rem;
   }
 
-  #ansichtw,
-  #audioMode,
   #audioUploadControls,
   #imageUploadControls {
     width: 100%;
@@ -700,10 +746,6 @@ input[type="file"] {
   #ansichtw,
   #audioMode {
     min-height: 2.4rem;
-  }
-
-  #audioMode {
-    width: 100%;
   }
 
   #audioUploadControls {
@@ -791,9 +833,7 @@ input[type="file"] {
   }
 
   #wdiv {
-    flex-direction: column;
-    align-items: center;
-    gap: 0.4rem;
+    gap: 0.3rem;
     width: 100%;
   }
 
@@ -812,12 +852,11 @@ input[type="file"] {
   }
 
   #ansichtw {
-    width: auto;
-    min-width: 4rem;
+    min-width: 3.5rem;
   }
 
   #audioMode {
-    width: 100%;
+    min-width: 7rem;
   }
 
   #orbControlDiv {
