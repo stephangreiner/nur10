@@ -158,9 +158,9 @@ const EXERCISE_STATS = [
 
 
 // ─── Daily Exercise Badge ────────────────────────────────────────────────────
-// Shows a badge on the app icon each day at 16:00 (4 PM).
+// Shows a badge on the app icon from the start of each day.
 // The badge disappears when the user completes ≥ 10 reps (any exercise).
-// It reappears the next day at 16:00.
+// It reappears the next day.
 
 const BADGE_TRIGGER_HOUR = 0; // Midnight — badge is there from the start of each day
 const BADGE_MIN_REPS = 10;
@@ -652,11 +652,36 @@ async function ensureMotionPermission() {
   return true;
 }
 
+// Maps the active exercise mode to its "today" live-count storage key.
+function liveStorageKeyForModus(m) {
+  if (m === 2) return STORAGE_KEYS.KZSPEICH;
+  if (m === 3) return STORAGE_KEYS.RHSPEICH;
+  if (m === 4) return STORAGE_KEYS.LSPEICH;
+  return STORAGE_KEYS.KBSPEICH;
+}
+
+// Guards against start() running twice (which would attach duplicate motion
+// listeners and timers). Reset happens naturally because neu() reloads.
+let exerciseStarted = false;
+
 // Function to start the exercise tracking
 async function start() {
+  if (exerciseStarted) return;
+  exerciseStarted = true;
   resetMotionState();
   if (audioMode === "synth") {
     initSynthWebAudio();
+  }
+
+  // Restore today's running total so the on-screen counter continues from
+  // where the day left off instead of resetting to 0 each session (the app's
+  // goal is 10 reps per day, and the badge clears at the daily total).
+  if ([1, 2, 3].includes(modus)) {
+    KB = parseInt(localStorage.getItem(liveStorageKeyForModus(modus)), 10) || 0;
+    updateCountDisplay();
+  } else if (modus === 4) {
+    L = parseInt(localStorage.getItem(STORAGE_KEYS.LSPEICH), 10) || 0;
+    document.getElementById("LieA").innerHTML = L;
   }
   document.getElementById("startdiv").style.display = "none";
   const aktivDiv = document.getElementById("aktivdiv");
@@ -702,8 +727,14 @@ function standardImage() {
   if (startb) {
     startb.appendChild(flachbild);
   }
-  if (screen.orientation) {
-    screen.orientation.unlock();
+  // Not all browsers that expose screen.orientation also support unlock();
+  // calling it there throws, so feature-detect and swallow any error.
+  if (screen.orientation && typeof screen.orientation.unlock === "function") {
+    try {
+      screen.orientation.unlock();
+    } catch (_) {
+      /* orientation lock not supported — ignore */
+    }
   }
 }
 
