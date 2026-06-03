@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500">
+  <g transform="translate(8,0)">
+
+    <!-- ============ FAR (back) SKIN ============ -->
+    <g fill="none" stroke="#111111" stroke-linecap="round" stroke-linejoin="round">
+      <!-- far leg outline + skin -->
+      <polyline points="170,302 238,322 205,418" stroke-width="50"/>
+      <polyline points="170,302 238,322 205,418" stroke="#ffffff" stroke-width="40"/>
+      <!-- far arm outline + skin -->
+      <polyline points="222,184 232,252 305,250" stroke-width="44"/>
+      <polyline points="222,184 232,252 305,250" stroke="#ffffff" stroke-width="34"/>
+    </g>
+    <!-- far shoe -->
+    <path d="M186,410 Q172,440 206,440 L268,435 Q280,423 263,414 Z"
+          fill="#111111" stroke="#111111" stroke-width="3" stroke-linejoin="round"/>
+
+    <!-- ============ CLOTHING over the trunk ============ -->
+    <!-- black tank top -->
+    <path d="M226,158 L254,182 L238,298 L176,304 L200,174 Z"
+          fill="#111111" stroke="#111111" stroke-width="2" stroke-linejoin="round"/>
+    <!-- white midriff strip (like the original) -->
+    <path d="M238,290 L178,296 L181,312 L240,305 Z"
+          fill="#ffffff" stroke="#111111" stroke-width="4" stroke-linejoin="round"/>
+    <!-- black shorts -->
+    <path d="M178,296 L242,302 L252,334 L208,348 L162,326 Z"
+          fill="#111111" stroke="#111111" stroke-width="2" stroke-linejoin="round"/>
+
+    <!-- ============ NEAR (front) SKIN ============ -->
+    <g fill="none" stroke="#111111" stroke-linecap="round" stroke-linejoin="round">
+      <!-- near leg outline + skin -->
+      <polyline points="190,300 254,320 224,422" stroke-width="54"/>
+      <polyline points="190,300 254,320 224,422" stroke="#ffffff" stroke-width="42"/>
+    </g>
+    <!-- near shoe -->
+    <path d="M204,414 Q190,444 226,444 L288,439 Q300,426 282,417 Z"
+          fill="#111111" stroke="#111111" stroke-width="3" stroke-linejoin="round"/>
+
+    <!-- near arm (over torso), holding the phone -->
+    <g fill="none" stroke="#111111" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="234,178 246,256 320,250" stroke-width="46"/>
+      <polyline points="234,178 246,256 320,250" stroke="#ffffff" stroke-width="36"/>
+    </g>
+
+    <!-- ============ NECK + HEAD ============ -->
+    <g stroke-linecap="round">
+      <line x1="246" y1="150" x2="232" y2="174" stroke="#111111" stroke-width="34"/>
+      <line x1="246" y1="150" x2="232" y2="174" stroke="#ffffff" stroke-width="22"/>
+    </g>
+    <circle cx="248" cy="104" r="48" fill="#ffffff" stroke="#111111" stroke-width="6"/>
+    <!-- nose hint, facing right -->
+    <path d="M295,100 q9,5 0,10" fill="none" stroke="#111111" stroke-width="4" stroke-linecap="round"/>
+    <!-- hair: clean cap over the top + back of head -->
+    <path d="M201.0,94.0 L202.9,87.6 L206.4,80.0 L211.2,73.1 L217.1,67.2 L224.0,62.4 L231.6,58.9 L239.7,56.7 L248.0,56.0 L256.3,56.7 L264.4,58.9 L272.0,62.4 L278.9,67.2 L284.8,73.1 L289.6,80.0 L289.6,80.0 Z" fill="#111111" stroke="#111111" stroke-width="3" stroke-linejoin="round"/>
+
+    <!-- ============ PHONE held flat in front of hands ============ -->
+    <path d="M298,236 L398,227 L409,244 L309,254 Z"
+          fill="#111111" stroke="#111111" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M310,238 L392,231 L400,242 L317,250 Z" fill="#ffffff" stroke="none"/>
+  </g>
+</svg>
