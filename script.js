@@ -219,6 +219,44 @@ function initDailyBadge() {
 }
 // ─────────────────────────────────────────────────────────────────────────────
 
+// ─── Screen Wake Lock ────────────────────────────────────────────────────────
+// Keeps the display awake while an exercise is in progress so the phone's
+// screen timeout / screen saver (and the Pixel Watch's display timeout) can't
+// interrupt a set. Uses the Screen Wake Lock API, which is supported by
+// Android Chrome and the Wear OS browser; it's a silent no-op where the API is
+// unavailable, so the screen simply behaves as before on those devices.
+
+let wakeLockSentinel = null;
+let exerciseActive = false;
+
+async function requestWakeLock() {
+  if (!("wakeLock" in navigator)) return;
+  try {
+    wakeLockSentinel = await navigator.wakeLock.request("screen");
+    // The browser auto-releases the lock when the page is hidden; clear our
+    // reference so we know to re-acquire it when the app becomes visible again.
+    wakeLockSentinel.addEventListener("release", () => {
+      wakeLockSentinel = null;
+    });
+  } catch (_) {
+    // Denied, low battery, or unsupported — the screen may sleep as usual.
+    wakeLockSentinel = null;
+  }
+}
+
+async function releaseWakeLock() {
+  exerciseActive = false;
+  if (wakeLockSentinel) {
+    try {
+      await wakeLockSentinel.release();
+    } catch (_) {
+      // ignore — nothing more we can do
+    }
+    wakeLockSentinel = null;
+  }
+}
+// ─────────────────────────────────────────────────────────────────────────────
+
 // Initialize the application on window load
 window.onload = function () {
   neuerTagTest();
@@ -249,6 +287,11 @@ document.addEventListener("visibilitychange", () => {
     // playing after returning to the app — looks like the app has hung.
     if (_synthCtx && _synthCtx.state === "suspended") {
       _synthCtx.resume().catch(() => {});
+    }
+    // The screen wake lock is automatically released while the app is hidden.
+    // If an exercise is still in progress, re-acquire it now that we're back.
+    if (exerciseActive && !wakeLockSentinel) {
+      requestWakeLock();
     }
   }
 });
@@ -655,6 +698,8 @@ async function ensureMotionPermission() {
 // Function to start the exercise tracking
 async function start() {
   resetMotionState();
+  exerciseActive = true;
+  requestWakeLock();
   if (audioMode === "synth") {
     initSynthWebAudio();
   }
@@ -1960,6 +2005,7 @@ function startTimer() {
 function neu() {
   handleCustomAudioPauseNow();
   releaseCustomAudioObjectUrl();
+  releaseWakeLock();
   location.reload();
 }
 
